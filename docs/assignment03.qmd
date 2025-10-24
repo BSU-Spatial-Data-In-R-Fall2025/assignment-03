@@ -1,0 +1,86 @@
+---
+title: "Assignment 03: Describing Spatial Patterns"
+format: html
+---
+
+
+## The Data
+
+### In the Google Drive Folder:
+
+* Point Data: These are fire ignition locations from the [Fire Progarm Analysis fire occurrence database](https://www.fs.usda.gov/rds/archive/catalog/RDS-2013-0009.6) (FPA-FOD) filtered to southwestern Idaho and to ignitions that occurred between 2015 and 2020. You can [read more about this data here](https://essd.copernicus.org/articles/6/1/2014/). (this is in the folder as SwIdFires.shp)
+
+* Raster Data: This is the NLCD dataset, but aggregated by 8x (240m resolution) to make things go a bit faster. (this is in the folder as SwIDnlcd.tif)
+
+### Downloaded in `R`
+
+You'll use the `geodata` package to download the [bioclim dataset](worldclim.org/data/bioclim.html), a set of biologically relevant climatic data based on the [WorldClim](worldclim.org/data/worldclim21.html) dataset.
+```{r}
+worldclim_tile(var = "bio", lon = -114.1433, lat = 43.8696)
+
+```
+
+In addition, you'll need to use geodata to get the 30s elevation dataset
+
+```{r}
+
+elevation_30s("USA")
+```
+
+**Important: these data are in a geodetic reference system and have a different resolution than your nlcd data. You'll need to reproject your NLCD data and then resample your climate and elevation data to get them all lined up.**
+
+## Overarching Question
+
+Imagine you are trying to develop hypotheses regarding the drivers of where ignitions occur in southern Idaho. We'll be evaluating the observed patterns and then simulating patterns based on those hypotheses to determine whether our hypotheses _generate_ patterns that are similar to what we've observed in the data.
+
+## Task 1: Load your packages, source your functions, and read the data into `R`
+
+You'll need `googledrive`,`tidyverse`, `sf`, `terra`, `spatstat`, and `landscapemetrics` along with our GDrive download function and any other custom functions you think might be helpful (either entered directly or sourced from scripts in your `scripts/final` folder).
+
+
+## Task 2: Analyzing point patterns
+You'll need to convert the `sf` objects into `ppp` objects before you can analyze the patterns. You'll also need to filter the overall dataset into ignitions for each year. Then:
+
+1. Plot the first-order effects of the point patterns for ignitions in each year.
+
+2. Plot the second-order effects of the point patterns for ignitions in each year. 
+
+3. **Reflection:** Given what you see in the first and second-order effects, do you think the pattern is CSR? What factors might be contributing to any first order effects you see? Second order effects?
+
+4. **Bonus:** Conduct a statistical test to determine if the ignitions are Completely Spatially Random (separately for each year).
+
+## Task 3: Estimating Landscape Metrics
+For this task, you'll need to use the land cover raster and the `spatialize_lsm` function to generate rasters of patch metrics.
+
+1. Use `list_lsm` to see the patch metrics available to you in `landscapemetrics`. Choose 3 patch metrics and 3 class metrics that you think might help explain the spatial patterns in ignitions. Justify your choice (this is a text answer).
+
+2. Use `spatialize_lsm` to calculate your chosen patch metrics. Plot the resulting rasters.
+
+3. Calculate your chosen class metrics
+
+4. Check the correlation in your metrics. Are there any that are redundant? (hint: use `cor(as.matrix)` to see the pearson correlation between the various rasters)
+
+5. **Reflection:** Given the results of your landscape metrics analysis, are the particular classes that you think are more important (you can find the [NLCD categories described here](https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description))? What about patch metrics? Why or why not?
+
+## Task 4: Identifying gradients and clusters
+
+You'll need to use the `geodata` package to download elevation, and climate data.
+
+1. Run a PCA on your data. How many components would you choose? How much of the overall variation do those components explain?
+
+2. Create a plot of the variable loadings for the components you chose (so if you choose 3 components, make 3 variable loading plots). 
+
+3. Use `tidyterra` and `ggplot` to create a map with your first principal component as the backdrop, add the fire locations data as a second layer. Choose color schemes (`scale_fill_xxxxx`) that make the PC gradient clear and easily distinguishable from your fire ignition points.
+
+4. **Reflection** What are the key gradients in the system? How might they relate to the fire ignitions you measured?
+
+5. Run a `kmeans` cluster for on your elevation and climate data with 3, 6, and 9 centers. 
+
+6. **Reflection**: Which seems like the best classification? Why?
+
+7. Make a map of your clusters (based your best selected solution) with ignition points (same as number 3 but with your cluster map as the background). 
+
+
+## BONUS: Simulate a hypothesis
+
+In an Inhomogeneous Point Process, `k` (the rate that events occur in space), can vary spatially. Use some (or all) of the rasters above to craft a hypothesis for how `k` might vary as a function of your layers. You can use `terra::classify` to turn categorical maps into specific values of `k` or assign values of `k` to ranges of values in quantitative rasters. You should then be able to use `rpoispp` or `rThomas` to simulate the outcomes of your hypothesis (keep in mind that `k` in this case expresses the number of ignitions in a given year so you may have to scale your hypothesis to stay in that ballpark (i.e., if your values of k are 100000 and you only have 20 points, your simulation is unlikely to create anything resembling the data you have). Compare the density surface resulting from your simulation to the one you generated in Task 1. Are there places where your patterns were similar? Different? What makes you think so? 
